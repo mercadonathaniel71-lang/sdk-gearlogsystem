@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anonang National High School - Digital Logbook</title>
+    <link rel="stylesheet" href="./style.css">
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
+    <!-- QR Code -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- QR Scanner -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div id="toast-container"></div>
+    <div id="loading" class="loading-overlay"><div class="spinner"></div><p>Loading...</p></div>
+
+    <!-- ========== LOGIN SCREEN ========== -->
+    <div id="login-screen" class="screen active">
+        <div class="login-wrapper">
+            <div class="school-header">
+                <div class="school-logo"><i class="fas fa-graduation-cap"></i></div>
+                <h1>Anonang National High School</h1>
+                <p class="school-motto">"Excellence in Education, Character in Action"</p>
+                <div class="divider"></div>
+                <h2>Digital Library Logbook</h2>
+                <p class="system-desc">QR-Based Book Borrowing & Return System</p>
+            </div>
+
+            <div class="login-box">
+                <div class="login-tabs">
+                    <button class="tab-btn active" onclick="switchLoginTab('student')">
+                        <i class="fas fa-user-graduate"></i> Student
+                    </button>
+                    <button class="tab-btn" onclick="switchLoginTab('admin')">
+                        <i class="fas fa-user-shield"></i> Staff
+                    </button>
+                </div>
+
+                <!-- STUDENT LOGIN -->
+                <div id="student-login-panel" class="login-panel active">
+                    <div id="student-login-form">
+                        <h3><i class="fas fa-sign-in-alt"></i> Student Login</h3>
+                        <div class="input-group">
+                            <i class="fas fa-user"></i>
+                            <input type="text" id="stu-login-user" placeholder="Username" autocomplete="username">
+                        </div>
+                        <div class="input-group">
+                            <i class="fas fa-lock"></i>
+                            <input type="password" id="stu-login-pass" placeholder="Password" autocomplete="current-password">
+                        </div>
+                        <button class="btn-primary" onclick="studentLogin()">
+                            <i class="fas fa-sign-in-alt"></i> Login
+                        </button>
+                        <p class="switch-text">Wala pang account? <a href="#" onclick="showStudentRegister()">Gumawa ng Account</a></p>
+                    </div>
+
+                    <div id="student-register-form" style="display:none;">
+                        <h3><i class="fas fa-user-plus"></i> Create Student Account</h3>
+                        <div class="input-group">
+                            <i class="fas fa-id-card"></i>
+                            <input type="text" id="stu-reg-lrn" placeholder="LRN (Learner Reference Number)" maxlength="12">
+                        </div>
+                        <div class="input-group">
+                            <i class="fas fa-user"></i>
+                            <input type="text" id="stu-reg-fullname" placeholder="Buong Pangalan (Full Name)" autocomplete="name">
+                        </div>
+                        <div class="input-group">
+                            <i class="fas fa-user-tag"></i>
+                            <input type="text" id="stu-reg-user" placeholder="Username" autocomplete="username">
+                        </div>
+                        <div class="input-group">
+                            <i class="fas fa-lock"></i>
+                            <input type="password" id="stu-reg-pass" placeholder="Password" autocomplete="new-password">
+                        </div>
+                        <div class="input-group">
+                            <i class="fas fa-lock"></i>
+                            <input type="password" id="stu-reg-pass2" placeholder="Ulitin ang Password" autocomplete="new-password">
+                        </div>
+                        <div class="input-group">
+                            <i class="fas fa-chalkboard"></i>
+                            <select id="stu-reg-grade">
+                                <option value="">Pumili ng Grade Level</option>
+                                <option value="Grade 7">Grade 7</option>
+                                <option value="Grade 8">Grade 8</option>
+                                <option value="Grade 9">Grade 9</option>
+                                <option value="Grade 10">Grade 10</option>
+                                <option value="Grade 11">Grade 11</option>
+                                <option value="Grade 12">Grade 12</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <i class="fas fa-users"></i>
+                            <input type="text" id="stu-reg-section" placeholder="Section (hal. A, B, C)">
+                        </div>
+                        <button class="btn-primary" onclick="studentRegister()">
+                            <i class="fas fa-user-plus"></i> Gumawa ng Account
+                        </button>
+                        <p class="switch-text">May account na? <a href="#" onclick="showStudentLogin()">Mag-login</a></p>
+                    </div>
+                </div>
+
+                <!-- ADMIN LOGIN -->
+                <div id="admin-login-panel" class="login-panel">
+                    <h3><i class="fas fa-user-shield"></i> Staff Login</h3>
+                    <p class="admin-note"><i class="fas fa-lock"></i> Staff access only. Students cannot log in here.</p>
+                    <div class="input-group">
+                        <i class="fas fa-user-shield"></i>
+                        <input type="text" id="admin-login-user" placeholder="Username" value="staff">
+                    </div>
+                    <div class="input-group">
+                        <i class="fas fa-lock"></i>
+                        <input type="password" id="admin-login-pass" placeholder="Password">
+                    </div>
+                    <button class="btn-primary btn-admin" onclick="adminLogin()">
+                        <i class="fas fa-sign-in-alt"></i> Login as Staff
+                    </button>
+                </div>
+            </div>
+
+            <div class="footer-note">
+                <p>Anonang National High School Library System</p>
+                <p>All rights reserved.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== STUDENT DASHBOARD ========== -->
+    <div id="student-screen" class="screen">
+        <nav class="navbar">
+            <div class="nav-brand">
+                <i class="fas fa-graduation-cap"></i>
+                <div class="nav-brand-text">
+                    <span class="nav-title">Anonang NHS</span>
+                    <span class="nav-sub">Digital Logbook</span>
+                </div>
+            </div>
+            <div class="nav-user">
+                <div class="nav-user-info">
+                    <span id="stu-dash-name" class="nav-name">Student</span>
+                    <span id="stu-dash-grade" class="nav-grade">Grade 7 - A</span>
+                </div>
+                <button class="btn-icon" onclick="logout()" title="Logout"><i class="fas fa-sign-out-alt"></i></button>
+            </div>
+        </nav>
+
+        <div class="container">
+            <div class="welcome-banner">
+                <div class="welcome-text">
+                    <h2>Magandang Araw, <span id="welcome-stu-name">Student</span>!</h2>
+                    <p>I-scan ang QR code ng libro para humiram o magbalik.</p>
+                </div>
+                <div class="welcome-icon"><i class="fas fa-book-reader"></i></div>
+            </div>
+
+            <div class="action-grid">
+                <div class="action-card main-action" onclick="openScanner()">
+                    <div class="action-icon"><i class="fas fa-qrcode"></i></div>
+                    <h3>I-scan ang QR Code</h3>
+                    <p>Humiram o magbalik ng libro gamit ang QR scanner.</p>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title-bar">
+                    <h3><i class="fas fa-history"></i> Aking Record ng Paghiram</h3>
+                </div>
+                <div id="student-history" class="history-list">
+                    <div class="empty-state">
+                        <i class="fas fa-inbox"></i>
+                        <p>Wala pang record. I-scan ang QR code para magsimula!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== ADMIN DASHBOARD ========== -->
+    <div id="admin-screen" class="screen">
+        <nav class="navbar">
+            <div class="nav-brand">
+                <i class="fas fa-graduation-cap"></i>
+                <div class="nav-brand-text">
+                    <span class="nav-title">Anonang NHS</span>
+                    <span class="nav-sub">Staff Panel</span>
+                </div>
+            </div>
+            <div class="nav-user">
+                <span class="nav-badge"><i class="fas fa-user-shield"></i> Staff</span>
+                <button class="btn-icon" onclick="logout()" title="Logout"><i class="fas fa-sign-out-alt"></i></button>
+            </div>
+        </nav>
+
+        <div class="container">
+            <!-- Stats -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon-bg blue"><i class="fas fa-book"></i></div>
+                    <div class="stat-info"><h4 id="stat-total">0</h4><span>Total na Libro</span></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon-bg orange"><i class="fas fa-book-reader"></i></div>
+                    <div class="stat-info"><h4 id="stat-borrowed">0</h4><span>Nahiram</span></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon-bg green"><i class="fas fa-check-circle"></i></div>
+                    <div class="stat-info"><h4 id="stat-available">0</h4><span>Available</span></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon-bg purple"><i class="fas fa-exchange-alt"></i></div>
+                    <div class="stat-info"><h4 id="stat-trans">0</h4><span>Transaksyon</span></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon-bg teal"><i class="fas fa-users"></i></div>
+                    <div class="stat-info"><h4 id="stat-students">0</h4><span>Estudyante</span></div>
+                </div>
+            </div>
+
+            <!-- Add Book -->
+            <div class="section">
+                <div class="section-title-bar">
+                    <h3><i class="fas fa-plus-circle"></i> Magdagdag ng Bagong Libro</h3>
+                </div>
+                <div class="add-book-form">
+                    <div class="input-group">
+                        <i class="fas fa-heading"></i>
+                        <input type="text" id="book-title" placeholder="Pamagat ng Libro (Title)">
+                    </div>
+                    <div class="input-group">
+                        <i class="fas fa-user-edit"></i>
+                        <input type="text" id="book-author" placeholder="May-akda (Author)">
+                    </div>
+                    <button class="btn-primary" onclick="addBook()">
+                        <i class="fas fa-plus"></i> Idagdag at Gumawa ng QR
+                    </button>
+                </div>
+            </div>
+
+            <!-- Books -->
+            <div class="section">
+                <div class="section-header">
+                    <div class="section-title-bar no-margin">
+                        <h3><i class="fas fa-list"></i> Listahan ng mga Libro</h3>
+                    </div>
+                    <div class="filter-tabs">
+                        <button class="filter-btn active" onclick="filterBooks('all')">Lahat</button>
+                        <button class="filter-btn" onclick="filterBooks('available')">Available</button>
+                        <button class="filter-btn" onclick="filterBooks('borrowed')">Nahiram</button>
+                    </div>
+                </div>
+                <div id="books-list" class="books-grid">
+                    <div class="empty-state">
+                        <i class="fas fa-books"></i>
+                        <p>Wala pang libro. Magdagdag ng unang libro sa itaas!</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Students -->
+            <div class="section">
+                <div class="section-title-bar">
+                    <h3><i class="fas fa-users"></i> Mga Rehistradong Estudyante</h3>
+                </div>
+                <div id="students-list" class="students-table-wrap">
+                    <div class="empty-state">
+                        <i class="fas fa-users"></i>
+                        <p>Wala pang rehistradong estudyante.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Transactions -->
+            <div class="section">
+                <div class="section-title-bar">
+                    <h3><i class="fas fa-clipboard-list"></i> Logbook ng Transaksyon</h3>
+                </div>
+                <div id="transactions-list" class="transactions-list">
+                    <div class="empty-state">
+                        <i class="fas fa-inbox"></i>
+                        <p>Wala pang transaksyon.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== SCANNER MODAL ========== -->
+    <div id="scanner-modal" class="modal">
+        <div class="modal-content scanner-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-qrcode"></i> I-scan ang QR Code</h3>
+                <button class="btn-close" onclick="closeScanner()"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="scanner-body">
+                <div id="reader"></div>
+                <p class="scanner-hint">Ituro ang camera sa QR code ng libro.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== BOOK ACTION MODAL ========== -->
+    <div id="book-action-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="action-title">Detalye ng Libro</h3>
+                <button class="btn-close" onclick="closeBookAction()"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <div id="action-book-info" class="book-info-card"></div>
+                <div class="action-form">
+                    <div class="input-group">
+                        <i class="fas fa-comment"></i>
+                        <input type="text" id="action-notes" placeholder="Tala / Notes (opsyonal)">
+                    </div>
+                    <button id="action-btn" class="btn-primary btn-large"></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== QR DISPLAY MODAL ========== -->
+    <div id="qr-modal" class="modal">
+        <div class="modal-content qr-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-qrcode"></i> QR Code ng Libro</h3>
+                <button class="btn-close" onclick="closeQRModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body qr-body">
+                <div id="qr-display"></div>
+                <p class="qr-book-title" id="qr-book-title"></p>
+                <p class="qr-hint">I-print at idikit ang QR code sa libro.</p>
+                <button class="btn-secondary" onclick="downloadQR()">
+                    <i class="fas fa-download"></i> I-download ang QR
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="./firebase-config.js"></script>
+    <script src="./app.js"></script>
+</body>
+</html>
